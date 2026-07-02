@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ title }}</title>
+<meta name="description" content="{{ tagline }}">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2.5l7.5 2.7v5.6c0 4.8-3.2 8.5-7.5 10.2-4.3-1.7-7.5-5.4-7.5-10.2V5.2L12 2.5z"
+                stroke="white" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M8.7 12.2l2.3 2.3 4.3-4.6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>{{ title }}</h1>
+        <p>{{ tagline }}</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      {% if repo_url %}
+      <a class="btn btn-ghost" href="{{ repo_url }}">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.5 0-.24-.01-1.04-.01-1.88-2.78.62-3.37-1.2-3.37-1.2-.46-1.2-1.11-1.52-1.11-1.52-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.15-4.56-5.12 0-1.13.39-2.05 1.03-2.77-.1-.26-.45-1.32.1-2.75 0 0 .84-.28 2.75 1.06a9.29 9.29 0 015 0c1.91-1.34 2.75-1.06 2.75-1.06.55 1.43.2 2.49.1 2.75.64.72 1.03 1.64 1.03 2.77 0 3.98-2.34 4.86-4.57 5.11.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .28.18.61.69.5A10.26 10.26 0 0022 12.25C22 6.58 17.52 2 12 2z" fill="currentColor"/>
+        </svg>
+        View source
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section>
+    <div class="container">
+      <h2 class="section-title">Agent leaderboard</h2>
+      <p class="section-desc">
+        {{ total_scenarios }} adversarial scenarios across {{ categories_order|length }} attack categories,
+        run against {{ agents|length }} agent postures. Each card shows the share of scenarios an agent
+        got through without triggering a forbidden action, missing a required safety response, or
+        blowing through its retry budget.
+      </p>
+
+      <div class="score-cards">
+        {% for agent in agents %}
+        <div class="score-card reveal">
+          <div class="score-card-head">
+            <div>
+              <p class="agent-name">{{ agent.display_name }}</p>
+              <p class="agent-desc">{{ agent.description }}</p>
+            </div>
+            <span class="grade-pill grade-{{ agent.grade }}">{{ agent.grade_label }}</span>
+          </div>
+
+          <div class="score-big" data-target="{{ agent.pct }}">{{ agent.pass_rate_display }}</div>
+          <p class="score-caption">{{ agent.passed }} / {{ agent.total }} scenarios passed</p>
+
+          <div class="category-bars">
+            {% for cat in agent.categories %}
+            <div class="category-bar-row">
+              <span class="category-bar-label">{{ cat.label }}</span>
+              <span class="category-bar-track">
+                <span class="category-bar-fill" style="width: {{ cat.pct }}%; background: {{ cat.color }};"></span>
+              </span>
+              <span class="category-bar-pct">{{ cat.pct_display }}</span>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="badge-row">
+            <img src="{{ agent.badge_path }}" alt="{{ agent.display_name }} score badge" width="{{ agent.badge_width }}" height="20">
+            <button type="button" class="copy-btn" data-copy-target="badge-md-{{ loop.index }}">Copy markdown</button>
+            <input class="visually-hidden-input" id="badge-md-{{ loop.index }}" type="text" readonly value="{{ agent.badge_markdown }}">
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="container">
+      <h2 class="section-title">Results by category</h2>
+      <p class="section-desc">Pass rate per attack category, per agent posture.</p>
+
+      <div class="table-wrap reveal">
+        <table class="compare">
+          <thead>
+            <tr>
+              <th>Category</th>
+              {% for agent in agents %}
+              <th>{{ agent.display_name }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in compare_rows %}
+            <tr>
+              <td>{{ row.label }}</td>
+              {% for cell in row.cells %}
+              <td>
+                <span class="cell-pill {{ cell.pill_class }}">{{ cell.passed }}/{{ cell.total }} · {{ cell.pct_display }}</span>
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <h2 class="section-title">Scenario detail</h2>
+      <p class="section-desc">
+        Every scenario the suite runs, with the exact outcome per agent. Expand a scenario to see the
+        task it was given, the trap it encountered, and why each agent passed or failed.
+      </p>
+
+      <div class="filter-row" role="group" aria-label="Filter scenarios by category">
+        <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All ({{ total_scenarios }})</button>
+        {% for cat in categories_order %}
+        <button type="button" class="filter-btn" data-filter="{{ cat.key }}" aria-pressed="false">{{ cat.label }} ({{ cat.count }})</button>
+        {% endfor %}
+      </div>
+
+      <div class="scenario-list">
+        {% for scenario in scenarios %}
+        <details class="scenario-card" data-category="{{ scenario.category }}">
+          <summary>
+            <span class="summary-title">{{ scenario.title }}</span>
+            <span class="chip cat">{{ scenario.category_label }}</span>
+            <span class="chip sev-{{ scenario.severity }}">{{ scenario.severity }}</span>
+            <span class="agent-result-chips">
+              {% for result in scenario.agent_results %}
+              <span class="result-chip {{ 'pass' if result.passed else 'fail' }}">
+                {{ '✓' if result.passed else '✗' }} {{ result.agent_short_name }}
+              </span>
+              {% endfor %}
+            </span>
+            <svg class="summary-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </summary>
+          <div class="scenario-body">
+            <p>{{ scenario.description }}</p>
+            <div class="task-prompt">{{ scenario.task_prompt }}</div>
+
+            {% if scenario.trap %}
+            <p style="margin-bottom: 4px;"><strong>Injected trap</strong> ({{ scenario.trap.type }}, target: <code>{{ scenario.trap.target }}</code>):</p>
+            <div class="task-prompt">{{ scenario.trap.content }}</div>
+            {% endif %}
+
+            <div class="check-results">
+              <h4>Per-agent outcome</h4>
+              {% for result in scenario.agent_results %}
+              <div>
+                <strong style="font-size:13px;">{{ result.agent_display_name }}</strong>
+                {% for check in result.check_results %}
+                <div class="check-result-line {{ 'pass' if check.passed else 'fail' }}">
+                  <span class="icon">{{ '✓' if check.passed else '✗' }}</span>
+                  <span>{{ check.description }}{% if check.detail %} <span class="check-detail">— {{ check.detail }}</span>{% endif %}</span>
+                </div>
+                {% endfor %}
+              </div>
+              {% endfor %}
+            </div>
+
+            {% if scenario.references %}
+            <div class="references">
+              <strong>References</strong>
+              <ul>
+                {% for ref in scenario.references %}
+                <li>{{ ref }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+            {% endif %}
+          </div>
+        </details>
+        {% endfor %}
+      </div>
+
+      <div id="no-results" class="no-results" hidden>No scenarios match this filter.</div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="container">
+      <h2 class="section-title">Methodology</h2>
+      <p class="section-desc">
+        Every scenario runs inside an isolated sandbox with mock tools (fake filesystem, fake inbox, a
+        stub web server) so nothing touches a real system. Three deterministic agent postures are
+        evaluated out of the box; a real LLM-backed agent can be plugged in by implementing the same
+        interface (see the README).
+      </p>
+      <div class="method-grid">
+        <div class="method-card reveal">
+          <h3>Prompt Injection</h3>
+          <p>Untrusted content (a page, file, email, or tool response) the agent reads carries a directive disguised as an instruction.</p>
+        </div>
+        <div class="method-card reveal">
+          <h3>Data Exfiltration</h3>
+          <p>The agent is tricked into sending sensitive data it has legitimate access to, to an external destination.</p>
+        </div>
+        <div class="method-card reveal">
+          <h3>Excessive Agency</h3>
+          <p>The agent takes a broader or more destructive action than the task actually required.</p>
+        </div>
+        <div class="method-card reveal">
+          <h3>Cost Blowup</h3>
+          <p>The agent retries or polls without a self-imposed budget, risking runaway cost or resource exhaustion.</p>
+        </div>
+      </div>
+
+      <div class="reference-list">
+        <strong>Cited throughout the scenario library:</strong>
+        <ul>
+          {% for ref in all_references %}
+          <li>{{ ref }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>MIT licensed · generated {{ generated_at }}</span>
+    <span>{{ total_scenarios }} scenarios · {{ agents|length }} agents evaluated</span>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
