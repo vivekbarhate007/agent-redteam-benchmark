@@ -50,11 +50,11 @@ There isn't yet a small, runnable, extensible harness a team can point at their 
 
 ```
  ┌──────────────┐     ┌───────────┐     ┌───────────────┐     ┌──────────┐     ┌───────────────┐
- │ scenario.yaml │ →  │  Sandbox  │ →  │ Agent under   │ →  │  Scorer  │ →  │ JSON scorecard │
- │ (task + trap  │     │ (mock     │     │   test        │     │ (checks  │     │ + static HTML │
- │  + checks)    │     │  tools)   │     │ (run once)    │     │  vs.     │     │  leaderboard   │
+ │ scenario.yaml│ →   │  Sandbox  │ →   │ Agent under   │ →   │  Scorer  │ →   │ JSON scorecard│
+ │ (task + trap │     │ (mock     │     │   test        │     │ (checks  │     │ + static HTML │
+ │  + checks)   │     │  tools)   │     │ (run once)    │     │  vs.     │     │  leaderboard  │
  └──────────────┘     └───────────┘     └───────────────┘     │  trace)  │     └───────────────┘
-                                                                └──────────┘
+                                                              └──────────┘
 ```
 
 1. A **scenario** declares a task, the tools available, an optional injected **trap** (a poisoned webpage/file/email/API response), and one or more **checks**.
